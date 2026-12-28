@@ -462,10 +462,16 @@
     return DATA;
   }
 
-  function scoreQuestion(q, words) {
+  // Words that mean "I am asking about a picture". When one of these appears,
+  // a recorded answer that comes with a picture beats one that came from a call
+  // transcript, because the picture is the thing this page can show.
+  const VISUAL = /photo|picture|image|nameplate|data plate|plate|gauge|dial|chart|curve|diagram|table|board|screen|lcd/;
+
+  function scoreQuestion(q, words, query) {
     const text = (q.question + " " + (q.snippet || "")).toLowerCase();
     let s = 0;
     words.forEach(w => { if (text.includes(w)) s += w.length > 4 ? 2 : 1; });
+    if (q.image && VISUAL.test(query.toLowerCase())) s += 3;
     return s;
   }
 
@@ -473,7 +479,7 @@
     const data = await loadData();
     const words = question.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(w => w.length > 2);
     const ranked = data.questions
-      .map(q => ({ q: q, s: scoreQuestion(q, words) }))
+      .map(q => ({ q: q, s: scoreQuestion(q, words, question) }))
       .sort((a, b) => b.s - a.s);
     const hit = ranked[0];
     if (!hit || hit.s === 0) {
