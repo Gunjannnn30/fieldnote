@@ -26,3 +26,6 @@ venv/
 .idea/
 *.swp
 .DS_Store
+
+# --- static demo build --------------------------------------------------
+node_modules/

@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from ..config import settings
 from ..schema import Answer
+from ..vision.detect import CLASSES, get_detector, pick_for_question
 
 
 class AskRequest(BaseModel):
@@ -50,6 +51,7 @@ class CitationPayload(BaseModel):
     start_sec: float | None
     end_sec: float | None
     crop_b64: str | None = None
+    detection: dict[str, Any] | None = None
 
 
 class AskResponse(BaseModel):
@@ -76,7 +78,32 @@ def _encode_image(path: str | None) -> str | None:
     return f"data:{mime};base64,{base64.b64encode(p.read_bytes()).decode('ascii')}"
 
 
-def _to_payload(answer: Answer, include_crops: bool) -> list[CitationPayload]:
+def _detect(question: str, image_path: str | None) -> dict[str, Any] | None:
+    """Where in this picture is the thing the question is about?
+
+    Returns ``None`` when there is no model, no picture, or nothing in the
+    picture the question names - the interface then shows the region the
+    retrieval found and says that no object was located, rather than drawing a
+    box around something unrelated.
+    """
+    if not image_path or not Path(image_path).exists():
+        return None
+    detector = get_detector()
+    if not detector.available:
+        return None
+    try:
+        found = detector.detect(image_path)
+    except Exception as exc:  # noqa: BLE001 - a detector fault must not lose the answer
+        return {"error": f"{type(exc).__name__}: {exc}", "objects": [], "chosen": None}
+    chosen = pick_for_question(question, found)
+    return {
+        "objects": [d.to_dict() for d in found[:8]],
+        "chosen": chosen.to_dict() if chosen else None,
+        "threshold": detector.conf,
+    }
+
+
+def _to_payload(answer: Answer, include_crops: bool, question: str = "") -> list[CitationPayload]:
     out: list[CitationPayload] = []
     for cit in answer.citations:
         out.append(
@@ -96,6 +123,7 @@ def _to_payload(answer: Answer, include_crops: bool) -> list[CitationPayload]:
                 start_sec=cit.start_sec,
                 end_sec=cit.end_sec,
                 crop_b64=_encode_image(cit.crop_path) if include_crops else None,
+                detection=_detect(question, cit.crop_path or cit.page_image_path),
             )
         )
     return out
@@ -177,6 +205,10 @@ def create_app(backend: str | None = None) -> FastAPI:
             "corpus": manifest.exists(),
             "index": index.exists(),
             "public_url": _public_url(),
+            "detector": {
+                "available": get_detector().available,
+                "classes": CLASSES,
+            },
         }
 
     @app.get("/", include_in_schema=False)
@@ -214,7 +246,7 @@ def create_app(backend: str | None = None) -> FastAPI:
             headline=answer.headline,
             glossary=[{"term": t, "meaning": m} for t, m in answer.glossary],
             answerable=answer.answerable,
-            citations=_to_payload(answer, req.include_crops),
+            citations=_to_payload(answer, req.include_crops, req.question),
             modality_hits=answer.modality_hits,
             latency_ms=round(elapsed, 1),
             stage_ms={k: round(v, 1) for k, v in result.timings.items()},

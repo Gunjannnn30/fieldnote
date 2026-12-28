@@ -572,20 +572,27 @@ def synthesize_call(script: list[tuple[str, str]], out_path: Path) -> bool:
             txt = tmpdir / f"part{i:02d}.txt"
             txt.write_text(line, encoding="utf-8")
             voice = voices[i % len(voices)]
-            proc = subprocess.run(
-                [
-                    "powershell",
-                    "-NoProfile",
-                    "-ExecutionPolicy", "Bypass",
-                    "-File", str(ps1),
-                    "-TextFile", str(txt),
-                    "-Path", str(part),
-                    "-Voice", voice,
-                ],
-                capture_output=True,
-                text=True,
-                timeout=180,
-            )
+            try:
+                proc = subprocess.run(
+                    [
+                        "powershell",
+                        "-NoProfile",
+                        "-ExecutionPolicy", "Bypass",
+                        "-File", str(ps1),
+                        "-TextFile", str(txt),
+                        "-Path", str(part),
+                        "-Voice", voice,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=180,
+                )
+            except (FileNotFoundError, PermissionError) as exc:
+                # No Windows speech engine on this machine. Say so once and let
+                # the corpus build carry on without the call recordings.
+                print(f"[fieldnote] no speech engine here ({exc.__class__.__name__}); "
+                      "skipping the call recordings")
+                return False
             if proc.returncode != 0 or not part.exists():
                 print(f"[fieldnote] tts failed: {proc.stderr.strip()[:400]}")
                 return False
