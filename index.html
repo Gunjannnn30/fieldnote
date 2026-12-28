@@ -3,55 +3,550 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fieldnote - opening...</title>
+<title>Fieldnote - find the answer, and the part of the picture it came from</title>
+<meta name="description" content="Ask a question about a rooftop HVAC unit. Fieldnote answers from the manuals, the job-site photos and the support calls, and shows the part of the picture the answer was read from.">
 <style>
-  body { margin:0; height:100vh; display:grid; place-items:center;
-         background:#0d1117; color:#e8eef5;
-         font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  .box { text-align:center; max-width:34rem; padding:24px; }
-  h1 { font-size:20px; margin:0 0 10px; font-weight:640; }
-  p { color:#9aa7b4; margin:0 0 16px; font-size:14px; }
-  a { color:#4aa8ff; }
-  .dot { display:inline-block; width:10px; height:10px; border-radius:50%;
-         border:2px solid #262f3a; border-top-color:#4aa8ff;
-         animation:s .8s linear infinite; vertical-align:-1px; }
-  @keyframes s { to { transform: rotate(360deg); } }
-  #direct { margin-top:14px; font-size:13px; }
-  code { font-family:ui-monospace,Menlo,Consolas,monospace; color:#4aa8ff; }
+  :root {
+    --bg: #0f1215;
+    --panel: #171b1f;
+    --panel-2: #1e242a;
+    --line: #2a3238;
+    --text: #e9e7e2;
+    --muted: #9aa5ad;
+    --amber: #f2b544;
+    --green: #3ecf8e;
+    --red: #ef6f6c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--amber); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px 80px; }
+
+  header.top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 22px 0 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
+  .brand .mark {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--amber);
+    color: #14171a; display: grid; place-items: center; font-size: 17px; font-weight: 800;
+  }
+  .top-right { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--green); }
+  .dot.bad { background: var(--red); }
+
+  .hero { padding: 34px 0 10px; }
+  .hero h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.4px; }
+  .hero p.lede { color: var(--muted); margin: 0 0 26px; max-width: 44em; }
+
+  form.ask { display: flex; gap: 10px; }
+  form.ask input {
+    flex: 1; min-width: 0; padding: 15px 16px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    font-size: 17px;
+  }
+  form.ask input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
+  form.ask button {
+    padding: 15px 22px; border-radius: 12px; border: 0; background: var(--amber);
+    color: #14171a; font-weight: 700; font-size: 16px; cursor: pointer;
+  }
+  form.ask button:disabled { opacity: .6; cursor: progress; }
+
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+  .chip {
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    padding: 8px 12px; border-radius: 999px; font-size: 14px; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--muted); }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px; margin: 18px 0;
+  }
+  .card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 14px; font-weight: 600; }
+  .answer-value { font-size: clamp(22px, 4vw, 30px); font-weight: 700; line-height: 1.3; margin: 0 0 10px; }
+  .answer-plain { color: var(--text); opacity: .9; }
+  .meta-line { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  .terms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .term { border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 13px; color: var(--muted); }
+
+  .evidence { display: grid; gap: 16px; }
+  .ev { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel-2); }
+  .ev .pic { position: relative; background: #0b0e10; }
+  .ev .pic img { display: block; width: 100%; height: auto; }
+  .ev .boxes { position: absolute; inset: 0; }
+  .box { position: absolute; border: 2px solid rgba(242,181,68,.9); border-radius: 3px; }
+  .box.chosen { border-color: var(--green); border-width: 3px; box-shadow: 0 0 0 2px rgba(62,207,142,.15); }
+  .box .tag {
+    position: absolute; top: -1px; left: -2px; transform: translateY(-100%);
+    background: rgba(242,181,68,.95); color: #14171a; font-size: 12px; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px 4px 4px 0; white-space: nowrap;
+  }
+  .box.chosen .tag { background: var(--green); }
+  .ev .body { padding: 14px 16px; }
+  .ev .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+  .ev .snippet { margin-top: 8px; font-size: 15px; color: var(--text); opacity: .92; }
+  .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.green { border-color: rgba(62,207,142,.5); color: var(--green); }
+  .badge.amber { border-color: rgba(242,181,68,.5); color: var(--amber); }
+
+  .steps { display: grid; gap: 14px; }
+  .step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
+  .step .n { width: 30px; height: 30px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; color: var(--amber); font-weight: 700; }
+  .note { color: var(--muted); font-size: 15px; }
+  .hide { display: none !important; }
+  .loading { color: var(--muted); font-size: 15px; }
+  footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); margin-top: 40px; padding-top: 18px; }
+  footer a { color: var(--amber); }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 14px 60px; }
+    form.ask { flex-direction: column; }
+    form.ask button { width: 100%; }
+    .card { padding: 16px; }
+  }
 </style>
 </head>
 <body>
-<div class="box">
-  <h1>Opening Fieldnote...</h1>
-  <p><span class="dot"></span> Taking you to the live service.</p>
-  <p id="direct"></p>
-</div>
-<script>
-// The current address lives in a gist, so it can change without a rebuild.
-const SOURCES = ["https://gist.githubusercontent.com/Gunjannnn30/03e2e9d13a5f596a4046d7fbfed7809b/raw/live.json"];
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark">F</span> Fieldnote</div>
+    <div class="top-right">
+      <span class="pill"><span class="dot" id="dot"></span><span id="statusText">starting</span></span>
+      <a href="https://github.com/Gunjannnn30/fieldnote" target="_blank" rel="noopener">Source</a>
+    </div>
+  </header>
 
-(async () => {
-  for (const url of SOURCES) {
-    try {
-      const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const target = (data && (data.url || data.live)) || null;
-      if (target && /^https:\/\//.test(target)) {
-        // Carry the question across the redirect.
-        const full = target + window.location.search + window.location.hash;
-        document.getElementById("direct").innerHTML =
-          'Taking you to <code>' + full + '</code> &middot; <a href="' + full + '">open now</a>';
-        // ?stay=1 shows where it would have gone instead of going there.
-        if (!/[?&]stay=1/.test(window.location.search)) {
-          window.location.replace(full);
-        }
-        return;
-      }
-    } catch (e) { /* try the next source */ }
+  <section class="hero">
+    <h1>Ask about the rooftop unit. Get the answer, and the part of the picture it came from.</h1>
+    <p class="lede" id="lede">
+      Fieldnote reads the service manuals, the photos taken on the roof and the recorded support calls together.
+      Every answer comes back with the page, the picture and, now, a box around the exact thing the answer is about.
+    </p>
+    <form class="ask" id="askForm">
+      <input id="q" type="text" autocomplete="off" spellcheck="false"
+             placeholder="e.g. what pressure does the gauge in the job site photo read?">
+      <button id="go" type="submit">Ask</button>
+    </form>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <div id="status"></div>
+
+  <div class="card hide" id="answerCard">
+    <h2>Answer</h2>
+    <div class="answer-value" id="answer"></div>
+    <div class="answer-plain" id="answerPlain"></div>
+    <div class="meta-line" id="meta"></div>
+    <div class="terms" id="terms"></div>
+  </div>
+
+  <div class="card hide" id="evidenceCard">
+    <h2>The evidence</h2>
+    <div class="evidence" id="evidence"></div>
+  </div>
+
+  <div class="card" id="numbersCard">
+    <h2>What the numbers mean</h2>
+    <p class="note" id="numbersText">
+      A box marked <b>0.86</b> means the detector is 86 percent sure that is the object the question names.
+      The match score beside each picture is how strongly the words of the question fit that piece of evidence.
+      Nothing here is rounded up: a low number is shown as a low number.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div>
+        <b>The question is searched in three places at once.</b> Text goes to a text index, pictures go to an
+        image index, and the calls go to an audio index. Each has its own encoder, because a picture and a
+        sentence do not live in the same kind of space.
+      </div></div>
+      <div class="step"><div class="n">2</div><div>
+        <b>The best pieces are judged together.</b> A reranker compares the question with each shortlisted
+        passage, the number read off a chart, and the line of a transcript, and keeps the ones that answer it.
+      </div></div>
+      <div class="step"><div class="n">3</div><div>
+        <b>The detector finds the thing in the picture.</b> A small object detector runs on the cited picture
+        and returns a box, a name and a confidence, so you can see the gauge or the data plate instead of
+        hunting for it.
+      </div></div>
+    </div>
+    <p class="note" id="limitNote" style="margin-top:16px">
+      The detector knows six things: data plate, pressure gauge, fault display, pressure-temperature chart,
+      wiring diagram and spec table. Ask about anything else and it will tell you it found nothing rather than
+      draw a box around something unrelated.
+    </p>
+  </div>
+
+  <footer>
+    <span id="footNote">Fieldnote.</span>
+    <a href="https://github.com/Gunjannnn30/fieldnote" target="_blank" rel="noopener">Code, README and the evaluation</a>.
+  </footer>
+</div>
+
+<script>window.FIELDNOTE_STATIC = {
+  dataUrl: "data/demo.json",
+  modelUrl: "models/fieldnote-detect.onnx",
+  ortPath: "vendor/ort/"
+};</script>
+<script>
+(function () {
+  "use strict";
+  const STATIC = window.FIELDNOTE_STATIC || null;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------------------------------------------------------- detector
+  const CLASS_WORDS = {
+    data_plate: ["data plate", ["nameplate","name plate","data plate","rating plate","plate","sticker","label","model number","serial","voltage"]],
+    pressure_gauge: ["pressure gauge", ["gauge","gage","pressure","psi","manifold","dial","needle","reading","suction","discharge"]],
+    fault_display: ["fault display", ["display","fault code","fault","control board","board","screen","lcd","error","status","panel"]],
+    pt_chart: ["pressure-temperature chart", ["chart","curve","graph","pressure-temperature","pt curve","cutout"]],
+    wiring_diagram: ["wiring diagram", ["wiring","diagram","schematic","wire","terminal"]],
+    spec_table: ["spec table", ["table","capacity","airflow","cfm","specification","specs"]],
+  };
+  const CLASSES = Object.keys(CLASS_WORDS);
+
+  function plainName(label) { return (CLASS_WORDS[label] || [label, []])[0]; }
+
+  let sessionPromise = null;
+  function loadSession() {
+    if (sessionPromise) return sessionPromise;
+    sessionPromise = (async () => {
+      if (!STATIC) return null;
+      if (!window.ort) throw new Error("onnxruntime-web did not load");
+      ort.env.wasm.wasmPaths = STATIC.ortPath;
+      ort.env.wasm.numThreads = 1;
+      const res = await fetch(STATIC.modelUrl);
+      if (!res.ok) throw new Error("model not found");
+      const buf = await res.arrayBuffer();
+      return await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
+    })();
+    return sessionPromise;
   }
-  document.getElementById("direct").innerHTML =
-    'The live address is unavailable right now. Please try again in a moment.';
+
+  function letterbox(img, size) {
+    const scale = Math.min(size / img.width, size / img.height);
+    const nw = Math.max(1, Math.round(img.width * scale));
+    const nh = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "rgb(114,114,114)";
+    ctx.fillRect(0, 0, size, size);
+    const dx = Math.floor((size - nw) / 2), dy = Math.floor((size - nh) / 2);
+    ctx.drawImage(img, dx, dy, nw, nh);
+    const data = ctx.getImageData(0, 0, size, size).data;
+    const chw = new Float32Array(3 * size * size);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      chw[p] = data[i] / 255;
+      chw[p + size * size] = data[i + 1] / 255;
+      chw[p + 2 * size * size] = data[i + 2] / 255;
+    }
+    return { tensor: new ort.Tensor("float32", chw, [1, 3, size, size]), scale, dx, dy };
+  }
+
+  function iou(a, b) {
+    const x0 = Math.max(a.x0, b.x0), y0 = Math.max(a.y0, b.y0);
+    const x1 = Math.min(a.x1, b.x1), y1 = Math.min(a.y1, b.y1);
+    const inter = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+    const uni = (a.x1-a.x0)*(a.y1-a.y0) + (b.x1-b.x0)*(b.y1-b.y0) - inter;
+    return uni > 0 ? inter / uni : 0;
+  }
+
+  async function detect(img, conf = 0.25, iouThr = 0.45) {
+    const session = await loadSession();
+    if (!session) return [];
+    const size = 640;
+    const { tensor, scale, dx, dy } = letterbox(img, size);
+    const inputName = session.inputNames[0];
+    const out = await session.run({ [inputName]: tensor });
+    const first = out[session.outputNames[0]];
+    const dims = first.dims;
+    const data = first.data;
+    const n = dims[1], rows = dims[2];
+    const transpose = rows > n; // (1, 4+nc, N)
+    const count = transpose ? rows : n;
+    const attrs = transpose ? n : rows;
+    const get = (i, j) => transpose ? data[j * count + i] : data[i * attrs + j];
+
+    const cands = [];
+    for (let i = 0; i < count; i++) {
+      let best = -1, bestScore = 0;
+      for (let c = 4; c < attrs; c++) {
+        const s = get(i, c);
+        if (s > bestScore) { bestScore = s; best = c - 4; }
+      }
+      if (bestScore < conf) continue;
+      const cx = get(i, 0), cy = get(i, 1), w = get(i, 2), h = get(i, 3);
+      cands.push({
+        cls: best,
+        score: bestScore,
+        x0: (cx - w/2 - dx) / scale, y0: (cy - h/2 - dy) / scale,
+        x1: (cx + w/2 - dx) / scale, y1: (cy + h/2 - dy) / scale,
+      });
+    }
+    const kept = [];
+    const byClass = {};
+    cands.forEach(c => { (byClass[c.cls] = byClass[c.cls] || []).push(c); });
+    Object.values(byClass).forEach(list => {
+      list.sort((a, b) => b.score - a.score);
+      while (list.length) {
+        const head = list.shift();
+        kept.push(head);
+        for (let k = list.length - 1; k >= 0; k--) if (iou(head, list[k]) > iouThr) list.splice(k, 1);
+      }
+    });
+    kept.sort((a, b) => b.score - a.score);
+    return kept.map(k => ({
+      label: CLASSES[k.cls] || ("class_" + k.cls),
+      name: plainName(CLASSES[k.cls] || ""),
+      confidence: k.score,
+      box: { x0: Math.max(0, k.x0), y0: Math.max(0, k.y0), x1: Math.min(img.width, k.x1), y1: Math.min(img.height, k.y1) },
+    }));
+  }
+
+  function pickForQuestion(question, dets) {
+    const q = question.toLowerCase();
+    let best = null;
+    dets.forEach(d => {
+      const words = (CLASS_WORDS[d.label] || [d.label, []])[1];
+      const hits = words.filter(w => q.includes(w)).length;
+      if (!hits) return;
+      const score = hits * 10 + d.confidence;
+      if (!best || score > best.score) best = { score, det: d };
+    });
+    if (best) return best.det;
+    return dets.length === 1 ? dets[0] : null;
+  }
+
+  function drawBoxes(container, imgEl, dets, chosen) {
+    const layer = document.createElement("div");
+    layer.className = "boxes";
+    const w = imgEl.naturalWidth || imgEl.width;
+    const h = imgEl.naturalHeight || imgEl.height;
+    dets.forEach(d => {
+      const el = document.createElement("div");
+      el.className = "box" + (d === chosen ? " chosen" : "");
+      el.style.left = (100 * d.box.x0 / w) + "%";
+      el.style.top = (100 * d.box.y0 / h) + "%";
+      el.style.width = (100 * (d.box.x1 - d.box.x0) / w) + "%";
+      el.style.height = (100 * (d.box.y1 - d.box.y0) / h) + "%";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = d.name + " " + d.confidence.toFixed(2);
+      el.appendChild(tag);
+      layer.appendChild(el);
+    });
+    container.appendChild(layer);
+  }
+
+  // ---------------------------------------------------------------- evidence
+  async function renderEvidence(items, question) {
+    const host = $("evidence");
+    host.innerHTML = "";
+    if (!items.length) { $("evidenceCard").classList.add("hide"); return; }
+    $("evidenceCard").classList.remove("hide");
+
+    for (const item of items) {
+      const ev = document.createElement("div");
+      ev.className = "ev";
+      const pic = document.createElement("div");
+      pic.className = "pic";
+      const img = document.createElement("img");
+      img.alt = item.alt || "evidence";
+      img.src = item.src;
+      pic.appendChild(img);
+      ev.appendChild(pic);
+
+      const body = document.createElement("div");
+      body.className = "body";
+      const row = document.createElement("div");
+      row.className = "row";
+      const where = [item.doc, item.page ? "page " + item.page : null, item.modality].filter(Boolean).join(" \u00b7 ");
+      row.innerHTML = '<span class="badge">' + where + '</span>' +
+        (item.score != null ? '<span class="badge amber">match ' + Number(item.score).toFixed(2) + '</span>' : "") +
+        '<span class="badge" data-detect="' + item.id + '">looking for the object\u2026</span>';
+      body.appendChild(row);
+      if (item.snippet) {
+        const s = document.createElement("div");
+        s.className = "snippet";
+        s.textContent = item.snippet;
+        body.appendChild(s);
+      }
+      ev.appendChild(body);
+      host.appendChild(ev);
+
+      img.addEventListener("load", async () => {
+        const badge = row.querySelector('[data-detect="' + item.id + '"]');
+        try {
+          const dets = item.detections || await detect(img);
+          if (!dets.length) { badge.textContent = "no object located"; return; }
+          const chosen = pickForQuestion(question, dets);
+          drawBoxes(pic, img, dets, chosen);
+          badge.className = "badge green";
+          badge.textContent = chosen
+            ? chosen.name + " \u00b7 " + chosen.confidence.toFixed(2)
+            : dets.length + " objects, none named in the question";
+        } catch (err) {
+          badge.textContent = "detector unavailable";
+          badge.title = String(err);
+        }
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- server mode
+  async function askServer(question) {
+    const res = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: question, include_crops: true }),
+    });
+    if (!res.ok) throw new Error("the service answered " + res.status);
+    const d = await res.json();
+    $("answer").textContent = d.answer || "No answer";
+    $("answerPlain").textContent = d.explanation || "";
+    $("meta").textContent = [d.answerable ? "answered from the corpus" : "not answerable from the corpus",
+      d.latency_ms ? Math.round(d.latency_ms) + " ms" : null].filter(Boolean).join(" \u00b7 ");
+    $("terms").innerHTML = (d.glossary || []).map(t => '<span class="term">' + t.term + ": " + t.meaning + '</span>').join("");
+    $("answerCard").classList.remove("hide");
+
+    const items = (d.citations || []).slice(0, 3).map((c, i) => ({
+      id: "c" + i,
+      src: c.crop_b64 || null,
+      alt: c.doc_title,
+      doc: c.doc_title,
+      page: c.page,
+      modality: c.modality,
+      score: c.score,
+      snippet: c.snippet,
+      detections: c.detection && c.detection.objects && c.detection.objects.length ? c.detection.objects : null,
+    })).filter(i => i.src);
+    await renderEvidence(items, question);
+  }
+
+  // ---------------------------------------------------------------- static mode
+  let DATA = null;
+  async function loadData() {
+    if (DATA) return DATA;
+    const res = await fetch(STATIC.dataUrl);
+    DATA = await res.json();
+    return DATA;
+  }
+
+  function scoreQuestion(q, words) {
+    const text = (q.question + " " + (q.snippet || "")).toLowerCase();
+    let s = 0;
+    words.forEach(w => { if (text.includes(w)) s += w.length > 4 ? 2 : 1; });
+    return s;
+  }
+
+  async function askStatic(question) {
+    const data = await loadData();
+    const words = question.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(w => w.length > 2);
+    const ranked = data.questions
+      .map(q => ({ q: q, s: scoreQuestion(q, words) }))
+      .sort((a, b) => b.s - a.s);
+    const hit = ranked[0];
+    if (!hit || hit.s === 0) {
+      $("answer").textContent = "Nothing in the recorded set matches those words.";
+      $("answerPlain").textContent = "This page searches the " + data.questions.length +
+        " questions the project was evaluated on, then runs the detector live on the picture that question's answer came from. Try one of the examples above.";
+      $("meta").textContent = "no match";
+      $("terms").innerHTML = "";
+      $("answerCard").classList.remove("hide");
+      $("evidenceCard").classList.add("hide");
+      return;
+    }
+    const q = hit.q;
+    $("answer").textContent = q.answer;
+    $("answerPlain").textContent = q.explanation || "";
+    $("meta").textContent = [q.answerable === false ? "not answerable from the corpus" : "answered from the corpus",
+      q.doc, q.page ? "page " + q.page : null].filter(Boolean).join(" \u00b7 ");
+    $("terms").innerHTML = "";
+    $("answerCard").classList.remove("hide");
+
+    const items = [];
+    if (q.image) {
+      items.push({
+        id: "q-" + q.qid, src: q.image, alt: q.doc, doc: q.doc, page: q.page,
+        modality: q.modality, score: null, snippet: q.snippet,
+      });
+    }
+    await renderEvidence(items, q.question);
+  }
+
+  // ---------------------------------------------------------------- boot
+  const EXAMPLES = [
+    "What pressure does the gauge in the job site photo read?",
+    "What model number is stamped on the nameplate?",
+    "What is the high-pressure cutout on the R-410A curve?",
+    "What fault code is on the control board?",
+    "What is the subcooling target on the verification chart?",
+  ];
+
+  function setStatus(kind, text) {
+    $("dot").className = "dot " + kind;
+    $("statusText").textContent = text;
+  }
+
+  async function boot() {
+    $("examples").innerHTML = "";
+    EXAMPLES.forEach(text => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = text;
+      b.onclick = () => { $("q").value = text; run(text); };
+      $("examples").appendChild(b);
+    });
+
+    if (STATIC) {
+      setStatus("ok", "demo in your browser");
+      $("lede").textContent = "This page is Fieldnote's interface and its object detector, running in your browser over the pictures and answers recorded from the project's own evaluation. The full retrieval service is the Python app in the repository.";
+      $("footNote").textContent = "Static demo: the detector and the interface run here, in your browser. The retrieval service itself is the Python app in the repo.";
+      $("numbersText").innerHTML = "A box marked <b>0.86</b> means the detector is 86 percent sure that is the object the question names. " +
+        "These numbers come from the model in this page running on the picture right now, not from a table.";
+      loadSession().catch(function () {});
+    } else {
+      fetch("/health").then(r => r.json()).then(d => {
+        setStatus(d.ready ? "ok" : "bad", d.ready ? (d.detector && d.detector.available ? "ready, detector loaded" : "ready, no detector") : "no index yet");
+      }).catch(() => setStatus("bad", "service down"));
+    }
+  }
+
+  let busy = false;
+  async function run(question) {
+    if (busy || !question.trim()) return;
+    busy = true;
+    $("go").disabled = true;
+    $("status").innerHTML = '<p class="loading">Looking through the manuals, the photos and the calls\u2026</p>';
+    try {
+      if (STATIC) await askStatic(question); else await askServer(question);
+      $("status").innerHTML = "";
+    } catch (err) {
+      $("status").innerHTML = '<p class="loading">Something went wrong: ' + String(err.message || err) + '</p>';
+    } finally {
+      busy = false;
+      $("go").disabled = false;
+    }
+  }
+
+  $("askForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    run($("q").value);
+  });
+
+  boot();
 })();
 </script>
 </body>
