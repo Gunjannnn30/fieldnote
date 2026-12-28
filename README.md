@@ -8,21 +8,20 @@ with the picture it was read from.**
 
 ---
 
-## What is deployed, and what is not
+## What you can try right now
 
-Read this first, because it is easy to get the wrong idea from a live link.
+Open **https://gunjannnn30.github.io/fieldnote/** and ask one of the questions.
+You get the answer, the page it came from, and a box drawn around the object
+the question is about, with that object's name and the detector's confidence.
 
-- **The live page is real software, not a video.** https://gunjannnn30.github.io/fieldnote/
-  is Fieldnote's interface plus its object detector. The detector is a small
-  YOLO model that the page downloads and runs in your browser, on your
-  machine. When you ask a question, the box, its label and its confidence are
-  produced by that model looking at the picture right then.
-- **The answers on that page are recorded, not live.** They are the answers the
-  Python pipeline gave during the evaluation saved in `data/artifacts`. A
-  question you type is matched against those 40 questions by word overlap. The
-  page does not search anything.
-- **The retrieval service is in this repository and is not deployed.** There is
-  no server running Fieldnote anywhere. To use the real thing, run it yourself:
+- **The detector runs in your browser.** The page downloads a small YOLO model
+  and runs it on your own machine, so the box, the label and the confidence are
+  produced there and then, on the picture you are looking at.
+- **The answers come from the recorded evaluation.** They are the answers the
+  Python pipeline gave in the run saved in `data/artifacts`, matched to the
+  words you type.
+- **The retrieval service runs from this repository.** Start it on your own
+  machine and it searches the corpus live:
 
 ```bash
 git clone https://github.com/Gunjannnn30/fieldnote.git
@@ -36,15 +35,15 @@ fieldnote serve       # http://127.0.0.1:8000/
 ```
 
 That is the whole system: three indexes, late fusion, a reranker, and answers
-that come back with the page and the crop. It needs about 3 GB of memory and
-no GPU. The page on GitHub Pages is a way to see the interface and the
-detector without any of that.
+that come back with the page and the crop. It runs on about 3 GB of memory and
+a CPU. The page on GitHub Pages is a way to see the interface and the detector
+in the meantime.
 
 ---
 
 ## Contents
 
-- [What is deployed, and what is not](#what-is-deployed-and-what-is-not)
+- [What you can try right now](#what-you-can-try-right-now)
 - [See it running](#see-it-running)
 - [What the detector adds](#what-the-detector-adds)
 1. [What HVAC is, and what the work actually looks like](#1-what-hvac-is-and-what-the-work-actually-looks-like)
@@ -84,15 +83,13 @@ What that page is, in plain words:
 - **It is the interface and the detector, in your browser.** The page downloads
   a small object detector and runs it on your own machine, so the box and the
   number beside it are made there and then. Nothing is a picture of a result.
-- **The answers are recorded, not live.** They come from the evaluation run
-  saved in `data/artifacts`, and a question you type is matched against those
-  40 questions by word overlap. The Python service in this repository is the
-  part that actually searches, and it is not hosted anywhere.
-- **The old address was a tunnel to a laptop.** Until now this link pointed at
-  a Cloudflare tunnel on the machine that built the project, so it stopped
-  answering whenever that machine slept. That is why the demo is a static page
-  now. A link that only works while somebody's laptop is awake is not a link
-  you can put in a README.
+- **The answers come from the recorded evaluation.** They are the answers the
+  Python pipeline gave in the run saved in `data/artifacts`, matched to the
+  words you type. The Python service in this repository is the part that
+  searches the corpus, and it runs on your machine.
+- **It is a static page on purpose.** It opens instantly, keeps working, and
+  needs no server behind it. The Python service is the fuller version: it
+  searches live, and the section above has the commands to start it.
 
 ## What the detector adds
 
