@@ -239,9 +239,11 @@
   }
 
   function letterbox(img, size) {
-    const scale = Math.min(size / img.width, size / img.height);
-    const nw = Math.max(1, Math.round(img.width * scale));
-    const nh = Math.max(1, Math.round(img.height * scale));
+    const W = img.naturalWidth || img.width;
+    const H = img.naturalHeight || img.height;
+    const scale = Math.min(size / W, size / H);
+    const nw = Math.max(1, Math.round(W * scale));
+    const nh = Math.max(1, Math.round(H * scale));
     const canvas = document.createElement("canvas");
     canvas.width = size; canvas.height = size;
     const ctx = canvas.getContext("2d");
@@ -270,6 +272,10 @@
   async function detect(img, conf = 0.25, iouThr = 0.45) {
     const session = await loadSession();
     if (!session) return [];
+    // Boxes are in the picture's own pixels, not in the size it happens to be
+    // drawn at, or the overlay lands in the wrong place on a narrow screen.
+    const W = img.naturalWidth || img.width;
+    const H = img.naturalHeight || img.height;
     const size = 640;
     const { tensor, scale, dx, dy } = letterbox(img, size);
     const inputName = session.inputNames[0];
@@ -315,7 +321,7 @@
       label: CLASSES[k.cls] || ("class_" + k.cls),
       name: plainName(CLASSES[k.cls] || ""),
       confidence: k.score,
-      box: { x0: Math.max(0, k.x0), y0: Math.max(0, k.y0), x1: Math.min(img.width, k.x1), y1: Math.min(img.height, k.y1) },
+      box: { x0: Math.max(0, k.x0), y0: Math.max(0, k.y0), x1: Math.min(W, k.x1), y1: Math.min(H, k.y1) },
     }));
   }
 
