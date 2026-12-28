@@ -10,6 +10,8 @@ with the picture it was read from.**
 
 ## Contents
 
+- [See it running](#see-it-running)
+- [What the detector adds](#what-the-detector-adds)
 1. [What HVAC is, and what the work actually looks like](#1-what-hvac-is-and-what-the-work-actually-looks-like)
 2. [The problem: the answer is a picture](#2-the-problem-the-answer-is-a-picture)
 3. [What Fieldnote does](#3-what-fieldnote-does)
@@ -22,6 +24,67 @@ with the picture it was read from.**
 10. [How to explain this to someone else](#10-how-to-explain-this-to-someone-else)
 11. [Honest limitations](#11-honest-limitations)
 12. [Design notes, layout, tests](#12-design-notes-layout-tests)
+13. [Questions people ask](#13-questions-people-ask)
+14. [Skills this code backs](#14-skills-this-code-backs)
+
+---
+
+## See it running
+
+**https://gunjannnn30.github.io/fieldnote/**
+
+That link is the interface and the object detector, running in your browser.
+Ask one of the questions and you get the recorded answer, the page it came
+from, and a box drawn around the object the question is about, with the name
+of that object and how sure the detector is.
+
+![The demo at desktop width](docs/images/demo-desktop.png)
+<sub>Desktop: the question, the answer, and the picture with the object boxed and its confidence.</sub>
+
+![The demo on a phone](docs/images/demo-phone.png)
+<sub>The same page at 390 pixels wide.</sub>
+
+Three things about that link, said plainly:
+
+- **The detector really runs there.** The page downloads a small YOLO model
+  and runs it in the browser, so the box and the number are produced by the
+  model working on that picture now. It is not a picture of a result.
+- **The answers are recorded, not live.** They are the answers the Python
+  pipeline gave in the evaluation stored in `data/artifacts`. A typed question
+  is matched against those 40 questions by word overlap. The Python service
+  described below is the part that actually searches the corpus.
+- **The old address was a tunnel to a laptop.** Until now this link pointed at
+  a Cloudflare tunnel running on the machine that built the project, so it
+  stopped answering whenever that machine slept. That is why the demo is a
+  static page now. A link that only works while somebody's laptop is awake is
+  not a link you can put in a README.
+
+## What the detector adds
+
+Retrieval already told you which picture an answer was read from. It could not
+tell you where in that picture the thing was. On a photo of a rooftop unit
+that is most of the work: the gauge, the data plate and the control board are
+all in the same frame.
+
+So a small object detector runs on the cited picture and returns a box, a
+label and a confidence for each thing it finds. The interface draws the boxes
+on the image and marks the one the question is about.
+
+It knows six things, because those are the six things this corpus contains:
+
+| class | what it is |
+|---|---|
+| `data_plate` | the sticker carrying the model, voltage and refrigerant |
+| `pressure_gauge` | the dial a technician reads a pressure off |
+| `fault_display` | the control board display showing a fault code |
+| `pt_chart` | a pressure-temperature curve in a manual |
+| `wiring_diagram` | a wiring schematic in a manual |
+| `spec_table` | a capacity or specification table |
+
+Ask about anything outside that list and the page says that no object was
+located. It does not draw a box around something unrelated to look clever.
+
+<!--DETECTOR-NUMBERS-->
 
 ---
 
@@ -444,6 +507,18 @@ fieldnote ask "What is the high-pressure cutout pressure labeled on the R-410A p
 
 ## 8. Deploy it
 
+### What is actually deployed
+
+The public address, https://gunjannnn30.github.io/fieldnote/, serves the static
+demo: the interface and the detector, built by `scripts/build_static_site.py`
+and published to the `gh-pages` branch by `scripts/deploy_static_site.py`.
+There is no server behind it and nothing to keep awake.
+
+The full service, the one that really searches the corpus, runs from this
+repository with `fieldnote serve`. The Docker and tunnel options below are how
+you publish that service yourself. A tunnel lives on your own machine, so it
+answers only while that machine is awake.
+
 ### Docker (one command)
 
 ```bash
@@ -753,6 +828,63 @@ pytest -m slow         # integration tests (needs the models and the corpus)
 ruff check .           # lint
 fieldnote eval         # regenerate the report
 ```
+
+## 13. Questions people ask
+
+**Does the detector work on a real photograph from a roof?**
+Not yet, and this README should not pretend otherwise. It was trained on
+pictures rendered by this project's own generators. They look like the corpus,
+not like a photograph taken on a phone in the rain. The numbers in the
+detector section are the numbers for that kind of picture. Making it work on
+real photographs needs real photographs, labelled, and that is the honest next
+step rather than something to claim now.
+
+**Why only six classes?**
+Because the corpus contains six kinds of object. A detector with forty classes
+trained on the same pictures would be worse at all forty.
+
+**Why not a large vision model?**
+Because the whole point is a technician on a roof with a phone. A 12 MB model
+that answers in about 60 ms on a CPU, and also runs inside a browser, is more
+use there than a model that needs a GPU and a network round trip.
+
+**How do I know a box is right?**
+Each box carries a confidence, and anything under 0.25 is not drawn at all.
+The detector's precision and recall on pictures it never saw are in the
+detector section above.
+
+**Can I add a class?**
+Yes. Add the object to `fieldnote/vision/synth.py`, run
+`python scripts/train_detector.py`, and the GitHub Actions job will score it
+on held-out pictures and commit the new model and report.
+
+**What happens if the model file is missing?**
+The service still answers. The detection field comes back empty and the
+interface says no object was located. Retrieval never depends on the detector.
+
+**Why does the corpus use a Windows voice?**
+The recorded support calls are synthesised with the Windows speech engine, so
+the audio is real speech rather than silence. On a machine without it the
+corpus build skips the calls and carries on with the manuals and the photos.
+
+## 14. Skills this code backs
+
+Only what the code in this repository actually does:
+
+- **Multimodal retrieval**: separate text, image and audio spaces, late fusion
+  with reciprocal rank fusion, cross-encoder reranking at chunk level and at
+  evidence-unit level.
+- **Object detection**: YOLOv8 trained on a generated, labelled set, exported
+  to ONNX, run with onnxruntime on the CPU and in the browser.
+- **Evaluation**: a 40-question set including 15 picture-only questions, a
+  caption-only baseline, latency percentiles, citation compliance, and mAP,
+  precision and recall for the detector on held-out pictures.
+- **Document processing**: PDF page rendering, region detection with PyMuPDF,
+  and OCR that keeps numbers together with their positions.
+- **Serving**: FastAPI with typed response models, a static interface, a health
+  endpoint and an optional API key.
+- **Shipping**: Docker image, a GitHub Actions training job, and a static site
+  on GitHub Pages.
 
 ## Licence
 

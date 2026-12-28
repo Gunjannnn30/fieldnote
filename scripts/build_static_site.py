@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-DOCS = ROOT / "docs"
+DOCS = ROOT / "site"
 
 DOC_TITLES = {
     "pdf:trane_ysc072_service_manual": "Trane Precedent YSC072 Service Manual",
@@ -151,9 +151,13 @@ def vendor_runtime() -> None:
         return
     out = DOCS / "vendor" / "ort"
     out.mkdir(parents=True, exist_ok=True)
+    # Only the build the page actually uses: the single-threaded SIMD pair plus
+    # the loader. Shipping every variant costs ~88 MB for no benefit.
     wanted = []
-    for pattern in ("ort.min.js", "ort-wasm-simd-threaded*.wasm", "ort-wasm-simd-threaded*.mjs", "ort-wasm*.wasm"):
-        wanted.extend(sorted(src.glob(pattern)))
+    for name in ("ort.min.js", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"):
+        path = src / name
+        if path.exists():
+            wanted.append(path)
     seen = set()
     for path in wanted:
         if path.name in seen:
