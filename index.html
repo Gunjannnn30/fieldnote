@@ -92,6 +92,8 @@
     padding: 2px 6px; border-radius: 4px 4px 4px 0; white-space: nowrap;
   }
   .box.chosen .tag { background: var(--green); }
+  /* A box that touches the top edge would push its label out of the picture. */
+  .box.inside .tag { transform: none; top: 2px; left: 2px; border-radius: 4px; }
   .ev .body { padding: 14px 16px; }
   .ev .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
   .ev .snippet { margin-top: 8px; font-size: 15px; color: var(--text); opacity: .92; }
@@ -352,6 +354,7 @@
     dets.forEach(d => {
       const el = document.createElement("div");
       el.className = "box" + (d === chosen ? " chosen" : "");
+      if (d.box.y0 / h < 0.05) el.classList.add("inside");
       el.style.left = (100 * d.box.x0 / w) + "%";
       el.style.top = (100 * d.box.y0 / h) + "%";
       el.style.width = (100 * (d.box.x1 - d.box.x0) / w) + "%";
