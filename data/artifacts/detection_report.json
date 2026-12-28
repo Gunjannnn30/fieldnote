@@ -1,0 +1,93 @@
+{
+  "generated_at": "2026-12-28T15:54:28Z",
+  "model": "yolov8n.pt",
+  "epochs": 12,
+  "imgsz": 640,
+  "classes": [
+    "data_plate",
+    "pressure_gauge",
+    "fault_display",
+    "pt_chart",
+    "wiring_diagram",
+    "spec_table"
+  ],
+  "train_images": 480,
+  "val_images": 120,
+  "train_objects": 962,
+  "objects_per_class": {
+    "data_plate": 197,
+    "pressure_gauge": 185,
+    "fault_display": 184,
+    "pt_chart": 128,
+    "wiring_diagram": 137,
+    "spec_table": 131
+  },
+  "overall": {
+    "precision": 0.9008965795871452,
+    "recall": 0.8273406094523331,
+    "map50": 0.9096636081687081,
+    "map50_95": 0.8540930784140349
+  },
+  "per_class": {
+    "data_plate": {
+      "precision": 0.938555171886154,
+      "recall": 0.8730608787396947,
+      "map50": 0.9618516933949565,
+      "map50_95": 0.9204507537618876
+    },
+    "pressure_gauge": {
+      "precision": 0.8592340507595879,
+      "recall": 0.9210526315789473,
+      "map50": 0.9315568435725562,
+      "map50_95": 0.900085543242555
+    },
+    "fault_display": {
+      "precision": 0.9570929269858851,
+      "recall": 0.7438431898736179,
+      "map50": 0.8694829482948296,
+      "map50_95": 0.8196836752427673
+    },
+    "pt_chart": {
+      "precision": 0.8180415483184077,
+      "recall": 0.8260869565217391,
+      "map50": 0.8574774182223714,
+      "map50_95": 0.8164267064105536
+    },
+    "wiring_diagram": {
+      "precision": 0.9389733099092091,
+      "recall": 0.8,
+      "map50": 0.9447103057330378,
+      "map50_95": 0.8794752582025975
+    },
+    "spec_table": {
+      "precision": 0.8934824696636277,
+      "recall": 0.8,
+      "map50": 0.8929024397944971,
+      "map50_95": 0.7884365336238489
+    }
+  },
+  "corpus_photos": [
+    {
+      "photo": "job_photo_nameplate.png",
+      "expected": "data_plate",
+      "detected": true,
+      "confidence": 0.958,
+      "iou": 0.96
+    },
+    {
+      "photo": "job_photo_suction_gauge.png",
+      "expected": "pressure_gauge",
+      "detected": true,
+      "confidence": 0.647,
+      "iou": 0.675
+    },
+    {
+      "photo": "job_photo_control_board.png",
+      "expected": "fault_display",
+      "detected": false,
+      "confidence": 0.0,
+      "iou": 0.0
+    }
+  ],
+  "onnx_bytes": 12751098
+}
