@@ -195,7 +195,7 @@
   </footer>
 </div>
 
-<script src="vendor/ort/ort.min.js"></script>
+<script src="vendor/ort/ort.wasm.min.js"></script>
 <script>window.FIELDNOTE_STATIC = {
   dataUrl: "data/demo.json",
   modelUrl: "models/fieldnote-detect.onnx",
@@ -226,7 +226,9 @@
     sessionPromise = (async () => {
       if (!STATIC) return null;
       if (!window.ort) throw new Error("onnxruntime-web did not load");
-      ort.env.wasm.wasmPaths = STATIC.ortPath;
+      // A bare relative path is read as a module specifier by the loader, so
+      // the ./ matters here.
+      ort.env.wasm.wasmPaths = STATIC.ortPath.startsWith("./") ? STATIC.ortPath : "./" + STATIC.ortPath;
       ort.env.wasm.numThreads = 1;
       const res = await fetch(STATIC.modelUrl);
       if (!res.ok) throw new Error("model not found");
