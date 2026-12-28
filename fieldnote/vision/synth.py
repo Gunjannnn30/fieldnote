@@ -23,7 +23,6 @@ the 40-question evaluation still means what it said.
 
 from __future__ import annotations
 
-import math
 import random
 from dataclasses import dataclass
 from pathlib import Path
@@ -272,7 +271,7 @@ JOB_CLASSES = ["data_plate", "pressure_gauge", "fault_display"]
 PAGE_CLASSES = ["pt_chart", "wiring_diagram", "spec_table"]
 
 
-def _iou(a: "Box", b: "Box") -> float:
+def _iou(a: Box, b: Box) -> float:
     ix0, iy0 = max(a.x0, b.x0), max(a.y0, b.y0)
     ix1, iy1 = min(a.x1, b.x1), min(a.y1, b.y1)
     inter = max(0.0, ix1 - ix0) * max(0.0, iy1 - iy0)
@@ -302,7 +301,7 @@ def make_scene(seed: int, family: str | None = None) -> tuple[Image.Image, list[
         tile = rng.choice(tiles_for(cls, rng))
         # try a few placements and keep the first that does not bury an
         # earlier object; two objects on top of each other teach nothing
-        for attempt in range(4):
+        for _attempt in range(4):
             box, scene = _paste(scene, tile, rng)
             box.cls = cls
             if not any(_iou(box, other) > 0.25 for other in boxes):
