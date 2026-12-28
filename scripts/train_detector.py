@@ -22,10 +22,15 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Running `python scripts/train_detector.py` puts scripts/ on the path, not the
+# repository root, so the package would not be importable on a fresh checkout.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 # Where each object sits in the corpus photos, in the photo's own pixels.
 # These come from the renderer that draws them, not from a mouse.
