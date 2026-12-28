@@ -38,10 +38,11 @@ DOC_TITLES = {
     "aud:call_nameplate_mismatch": "Support call: nameplate does not match the paperwork",
 }
 
-STATIC_BOOT = """<script>window.FIELDNOTE_STATIC = {
+STATIC_BOOT = """<script src="vendor/ort/ort.wasm.min.js"></script>
+<script>window.FIELDNOTE_STATIC = {
   dataUrl: "data/demo.json",
   modelUrl: "models/fieldnote-detect.onnx",
-  ortPath: "vendor/ort/"
+  ortPath: ""
 };</script>
 """
 
@@ -154,7 +155,7 @@ def vendor_runtime() -> None:
     # Only the build the page actually uses: the single-threaded SIMD pair plus
     # the loader. Shipping every variant costs ~88 MB for no benefit.
     wanted = []
-    for name in ("ort.min.js", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"):
+    for name in ("ort.wasm.min.js", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"):
         path = src / name
         if path.exists():
             wanted.append(path)

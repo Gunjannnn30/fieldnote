@@ -92,6 +92,8 @@
     padding: 2px 6px; border-radius: 4px 4px 4px 0; white-space: nowrap;
   }
   .box.chosen .tag { background: var(--green); }
+  /* A box that touches the top edge would push its label out of the picture. */
+  .box.inside .tag { transform: none; top: 2px; left: 2px; border-radius: 4px; }
   .ev .body { padding: 14px 16px; }
   .ev .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
   .ev .snippet { margin-top: 8px; font-size: 15px; color: var(--text); opacity: .92; }
@@ -220,7 +222,9 @@
     sessionPromise = (async () => {
       if (!STATIC) return null;
       if (!window.ort) throw new Error("onnxruntime-web did not load");
-      ort.env.wasm.wasmPaths = STATIC.ortPath;
+      // onnxruntime finds its wasm beside its own script, so leave the path
+      // alone unless the site keeps the runtime somewhere else.
+      if (STATIC.ortPath) ort.env.wasm.wasmPaths = STATIC.ortPath;
       ort.env.wasm.numThreads = 1;
       const res = await fetch(STATIC.modelUrl);
       if (!res.ok) throw new Error("model not found");
@@ -231,9 +235,11 @@
   }
 
   function letterbox(img, size) {
-    const scale = Math.min(size / img.width, size / img.height);
-    const nw = Math.max(1, Math.round(img.width * scale));
-    const nh = Math.max(1, Math.round(img.height * scale));
+    const W = img.naturalWidth || img.width;
+    const H = img.naturalHeight || img.height;
+    const scale = Math.min(size / W, size / H);
+    const nw = Math.max(1, Math.round(W * scale));
+    const nh = Math.max(1, Math.round(H * scale));
     const canvas = document.createElement("canvas");
     canvas.width = size; canvas.height = size;
     const ctx = canvas.getContext("2d");
@@ -262,6 +268,10 @@
   async function detect(img, conf = 0.25, iouThr = 0.45) {
     const session = await loadSession();
     if (!session) return [];
+    // Boxes are in the picture's own pixels, not in the size it happens to be
+    // drawn at, or the overlay lands in the wrong place on a narrow screen.
+    const W = img.naturalWidth || img.width;
+    const H = img.naturalHeight || img.height;
     const size = 640;
     const { tensor, scale, dx, dy } = letterbox(img, size);
     const inputName = session.inputNames[0];
@@ -306,8 +316,10 @@
     return kept.map(k => ({
       label: CLASSES[k.cls] || ("class_" + k.cls),
       name: plainName(CLASSES[k.cls] || ""),
+      imgW: W,
+      imgH: H,
       confidence: k.score,
-      box: { x0: Math.max(0, k.x0), y0: Math.max(0, k.y0), x1: Math.min(img.width, k.x1), y1: Math.min(img.height, k.y1) },
+      box: { x0: Math.max(0, k.x0), y0: Math.max(0, k.y0), x1: Math.min(W, k.x1), y1: Math.min(H, k.y1) },
     }));
   }
 
@@ -328,11 +340,15 @@
   function drawBoxes(container, imgEl, dets, chosen) {
     const layer = document.createElement("div");
     layer.className = "boxes";
-    const w = imgEl.naturalWidth || imgEl.width;
-    const h = imgEl.naturalHeight || imgEl.height;
+    // Use the size the detector measured the picture at, so a box cannot be
+    // placed against a different size than it was computed in.
+    const ref = chosen || dets[0];
+    const w = (ref && ref.imgW) || imgEl.naturalWidth || imgEl.width;
+    const h = (ref && ref.imgH) || imgEl.naturalHeight || imgEl.height;
     dets.forEach(d => {
       const el = document.createElement("div");
       el.className = "box" + (d === chosen ? " chosen" : "");
+      if (d.box.y0 / h < 0.05) el.classList.add("inside");
       el.style.left = (100 * d.box.x0 / w) + "%";
       el.style.top = (100 * d.box.y0 / h) + "%";
       el.style.width = (100 * (d.box.x1 - d.box.x0) / w) + "%";

@@ -84,7 +84,36 @@ It knows six things, because those are the six things this corpus contains:
 Ask about anything outside that list and the page says that no object was
 located. It does not draw a box around something unrelated to look clever.
 
-<!--DETECTOR-NUMBERS-->
+### How good is it, honestly
+
+Trained on 480 generated pictures (962 labelled objects), then scored on 120 pictures it had never seen.
+
+| metric | value |
+|---|---|
+| mAP@0.5 | 0.910 |
+| mAP@0.5:0.95 | 0.854 |
+| precision | 0.901 |
+| recall | 0.827 |
+
+| class | precision | recall | mAP@0.5 |
+|---|---|---|---|
+| `data_plate` | 0.939 | 0.873 | 0.962 |
+| `pressure_gauge` | 0.859 | 0.921 | 0.932 |
+| `fault_display` | 0.957 | 0.744 | 0.869 |
+| `pt_chart` | 0.818 | 0.826 | 0.857 |
+| `wiring_diagram` | 0.939 | 0.800 | 0.945 |
+| `spec_table` | 0.893 | 0.800 | 0.893 |
+
+The same three pictures the retrieval corpus uses, with the object in the place the renderer drew it:
+
+| picture | expected | found | confidence | overlap (IoU) |
+|---|---|---|---|---|
+| job_photo_nameplate.png | `data_plate` | yes | 0.96 | 0.96 |
+| job_photo_suction_gauge.png | `pressure_gauge` | yes | 0.65 | 0.68 |
+| job_photo_control_board.png | `fault_display` | no | 0.00 | 0.00 |
+
+Read that table as what it is. The pictures are rendered by this project's own generators, so they are clean, evenly lit and free of the things a real roof has. A high score here means the detector learned these objects in these conditions. It does not mean it will find a corroded valve on a wet roof in February, and the honest next step is a labelled set of real photographs.
+
 
 ---
 
