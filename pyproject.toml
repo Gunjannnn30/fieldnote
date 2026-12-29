@@ -21,7 +21,7 @@ classifiers = [
 
 dependencies = [
     "torch>=2.2",
-    "transformers>=4.44",
+    "transformers>=4.44,<5",
     "numpy>=1.24",
     "pillow>=10.0",
     "pymupdf>=1.24",
